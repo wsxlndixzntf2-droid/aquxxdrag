@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUXX: DRAG</title>
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem;
+  line-height: 1.5;
+}
+
+h1 {
+  color: #219653;
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid #219653;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+</style>
+</head>
+<body>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AQUXX: DRAG</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #090b12;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+header { padding: 15px 5px 8px; }
+
+h1 {
+  margin: 0;
+  color: #ff4058;
+  letter-spacing: 4px;
+}
+
+#stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 12px;
+  font-size: 14px;
+}
+
+canvas {
+  display: block;
+  width: min(96vw, 900px);
+  height: auto;
+  margin: auto;
+  background: #111827;
+  border: 2px solid #30394b;
+  border-radius: 9px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin: 13px;
+}
+
+button {
+  padding: 11px 20px;
+  color: white;
+  background: #20283a;
+  border: 1px solid #46516a;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { background: #39445d; }
+
+#message {
+  min-height: 22px;
+  margin: 8px;
+  color: #ff6578;
+  font-weight: bold;
+}
+
+small { color: #8d98ad; }
+
+#youtube-credit {
+  margin: 18px auto 25px;
+  color: #8994a8;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+#victory {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(5, 8, 15, 0.96);
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.victory-content {
+  width: min(100%, 450px);
+  padding: 30px 20px;
+  background: #151d2d;
+  border: 2px solid #35e68a;
+  border-radius: 18px;
+}
+
+#victory h2 {
+  color: #35e68a;
+  font-size: clamp(36px, 9vw, 58px);
+  margin: 0 0 18px;
+}
+
+.youtube {
+  font-size: 17px;
+  color: #ff6476;
+  font-weight: bold;
+  margin: 20px 0 30px;
+}
+
+.question {
+  font-size: 19px;
+  margin-bottom: 20px;
+}
+
+.victory-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+#yesButton {
+  background: #168b54;
+  border-color: #35e68a;
+  min-width: 90px;
+}
+
+#noButton {
+  background: #a52b40;
+  border-color: #ff526b;
+  min-width: 90px;
+}
+
+#noMessage {
+  display: none;
+  margin-top: 20px;
+  color: #b8c5d8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AQUXX: DRAG</h1>
+</header>
+
+<div id="stats">
+  <span>LEVEL: <b id="level">1 / 25</b></span>
+  <span>TIME: <b id="time">0.00</b></span>
+</div>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<div class="controls">
+  <button id="restart">Restart Level</button>
+</div>
+
+<div id="message">Drag the character through the maze to the exit!</div>
+<small>Red walls block movement. Find the green exit.</small>
+
+<div id="youtube-credit">
+  Follow me on yt: @aquxx.mp4
+</div>
+
+<div id="victory">
+  <div class="victory-content">
+    <h2>YOU WIN!!!</h2>
+
+    <div class="youtube">
+      Follow me on YouTube: @aquxx.mp4
+    </div>
+
+    <div class="question">
+      Do you wanna go back to the start?
+    </div>
+
+    <div class="victory-buttons">
+      <button id="yesButton">YES</button>
+      <button id="noButton">NO</button>
+    </div>
+
+    <div id="noMessage">
+      Thanks for playing AQUXX: DRAG!
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const WIDTH = 900;
+const HEIGHT = 600;
+const COLS = 15;
+const ROWS = 10;
+const CELL = 60;
+const WALL = 10;
+const PLAYER_RADIUS = 11;
+
+const START = {x: 30, y: 570};
+const EXIT = {x: 870, y: 30};
+
+const MAP_NAMES = [
+  "The Beginning",
+  "Neon Labyrinth",
+  "Dead End City",
+  "The Long Route",
+  "Lost Corridors",
+  "Red Maze",
+  "The Switchback",
+  "Night Shift",
+  "The Detour",
+  "Corner Trap",
+  "The Grid",
+  "Crimson Labyrinth",
+  "The Split",
+  "Backtrack",
+  "Deep Maze",
+  "The Loop",
+  "Final Turns",
+  "Hidden Routes",
+  "Maze Runner",
+  "The Challenge",
+  "Redline",
+  "The Forgotten Path",
+  "Last Passage",
+  "The Gauntlet",
+  "The Final Maze"
+];
+
+const levelEl = document.getElementById("level");
+const timeEl = document.getElementById("time");
+const messageEl = document.getElementById("message");
+const victoryScreen = document.getElementById("victory");
+
+let maps = [];
+let mapIndex = 0;
+let grid = [];
+let walls = [];
+
+let player = {x: START.x, y: START.y};
+
+let dragging = false;
+let finished = false;
+let started = false;
+
+let startTime = 0;
+let nextMapTimer = null;
+let activePointerId = null;
+
+let lastPointer = {x: 0, y: 0};
+
+function randomGenerator(seed) {
+  let value = seed >>> 0;
+
+  return function() {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+function shuffle(array, random) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+
+  return array;
+}
+
+function makeMaze(seed) {
+  const random = randomGenerator(seed * 9187 + 421);
+  const cells = [];
+
+  for (let r = 0; r < ROWS; r++) {
+    cells[r] = [];
+
+    for (let c = 0; c < COLS; c++) {
+      cells[r][c] = {
+        visited: false,
+        top: true,
+        right: true,
+        bottom: true,
+        left: true
+      };
+    }
+  }
+
+  const stack = [{c: 0, r: ROWS - 1}];
+  cells[ROWS - 1][0].visited = true;
+
+  while (stack.length > 0) {
+    const current = stack[stack.length - 1];
+
+    const directions = shuffle([
+      {dc: 0, dr: -1, a: "top", b: "bottom"},
+      {dc: 1, dr: 0, a: "right", b: "left"},
+      {dc: 0, dr: 1, a: "bottom", b: "top"},
+      {dc: -1, dr: 0, a: "left", b: "right"}
+    ], random);
+
+    let found = false;
+
+    for (const d of directions) {
+      const nc = current.c + d.dc;
+      const nr = current.r + d.dr;
+
+      if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+      if (cells[nr][nc].visited) continue;
+
+      cells[current.r][current.c][d.a] = false;
+      cells[nr][nc][d.b] = false;
+      cells[nr][nc].visited = true;
+
+      stack.push({c: nc, r: nr});
+      found = true;
+      break;
+    }
+
+    if (!found) stack.pop();
+  }
+
+  const possible = [];
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (c < COLS - 1 && cells[r][c].right) {
+        possible.push({c, r, direction: "right"});
+      }
+
+      if (r < ROWS - 1 && cells[r][c].bottom) {
+        possible.push({c, r, direction: "bottom"});
+      }
+    }
+  }
+
+  shuffle(possible, random);
+
+  const extraOpenings = 2 + Math.floor(random() * 3);
+
+  for (let i = 0; i < extraOpenings && i < possible.length; i++) {
+    const p = possible[i];
+
+    const other = p.direction === "right"
+      ? cells[p.r][p.c + 1]
+      : cells[p.r + 1][p.c];
+
+    cells[p.r][p.c][p.direction] = false;
+
+    if (p.direction === "right") {
+      other.left = false;
+    } else {
+      other.top = false;
+    }
+  }
+
+  return cells;
+}
+
+function buildWalls() {
+  const result = [];
+
+  function add(x1, y1, x2, y2) {
+    result.push({x1, y1, x2, y2});
+  }
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      const x = c * CELL;
+      const y = r * CELL;
+
+      if (cell.top) add(x, y, x + CELL, y);
+      if (cell.left) add(x, y, x, y + CELL);
+
+      if (c === COLS - 1 && cell.right) {
+        add(x + CELL, y, x + CELL, y + CELL);
+      }
+
+      if (r === ROWS - 1 && cell.bottom) {
+        add(x, y + CELL, x + CELL, y + CELL);
+      }
+    }
+  }
+
+  return result;
+}
+
+function generateAllMaps() {
+  maps = [];
+
+  for (let i = 0; i < MAP_NAMES.length; i++) {
+    maps.push({
+      name: MAP_NAMES[i],
+      cells: makeMaze(i + 1)
+    });
+  }
+}
+
+function loadMap(index) {
+  if (nextMapTimer !== null) {
+    clearTimeout(nextMapTimer);
+    nextMapTimer = null;
+  }
+
+  mapIndex = index;
+  grid = maps[mapIndex].cells;
+  walls = buildWalls();
+
+  player.x = START.x;
+  player.y = START.y;
+
+  dragging = false;
+  finished = false;
+  started = false;
+  activePointerId = null;
+
+  timeEl.textContent = "0.00";
+  levelEl.textContent = (mapIndex + 1) + " / " + maps.length;
+
+  messageEl.textContent = MAP_NAMES[mapIndex] + " - Find the exit!";
+
+  draw();
+}
+
+function pointSegmentDistance(px, py, wall) {
+  const dx = wall.x2 - wall.x1;
+  const dy = wall.y2 - wall.y1;
+  const lengthSquared = dx * dx + dy * dy;
+
+  let t = 0;
+
+  if (lengthSquared !== 0) {
+    t = (
+      (px - wall.x1) * dx +
+      (py - wall.y1) * dy
+    ) / lengthSquared;
+  }
+
+  t = Math.max(0, Math.min(1, t));
+
+  const closestX = wall.x1 + t * dx;
+  const closestY = wall.y1 + t * dy;
+
+  return Math.hypot(px - closestX, py - closestY);
+}
+
+function collides(x, y) {
+  if (
+    x < PLAYER_RADIUS ||
+    x > WIDTH - PLAYER_RADIUS ||
+    y < PLAYER_RADIUS ||
+    y > HEIGHT - PLAYER_RADIUS
+  ) {
+    return true;
+  }
+
+  const minimumDistance = PLAYER_RADIUS + WALL / 2;
+
+  for (const wall of walls) {
+    if (pointSegmentDistance(x, y, wall) < minimumDistance) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function getPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: (event.clientX - rect.left) * WIDTH / rect.width,
+    y: (event.clientY - rect.top) * HEIGHT / rect.height
+  };
+}
+
+function movePlayer(dx, dy) {
+  const distance = Math.hypot(dx, dy);
+
+  if (distance === 0) return;
+
+  const steps = Math.max(1, Math.ceil(distance / 2));
+  const stepX = dx / steps;
+  const stepY = dy / steps;
+
+  for (let i = 0; i < steps; i++) {
+    const nextX = player.x + stepX;
+
+    if (!collides(nextX, player.y)) {
+      player.x = nextX;
+    }
+
+    const nextY = player.y + stepY;
+
+    if (!collides(player.x, nextY)) {
+      player.y = nextY;
+    }
+  }
+}
+
+function checkExit() {
+  if (finished) return;
+
+  const distance = Math.hypot(
+    player.x - EXIT.x,
+    player.y - EXIT.y
+  );
+
+  if (distance <= 23) {
+    completeMap();
+  }
+}
+
+function completeMap() {
+  if (finished) return;
+
+  finished = true;
+  dragging = false;
+  activePointerId = null;
+
+  const seconds = started
+    ? (performance.now() - startTime) / 1000
+    : 0;
+
+  timeEl.textContent = seconds.toFixed(2);
+
+  if (mapIndex < maps.length - 1) {
+    messageEl.textContent = "LEVEL COMPLETED! Loading next level...";
+
+    nextMapTimer = setTimeout(() => {
+      loadMap(mapIndex + 1);
+    }, 1500);
+  } else {
+    messageEl.textContent = "ALL LEVELS COMPLETED!";
+
+    nextMapTimer = setTimeout(() => {
+      victoryScreen.style.display = "flex";
+    }, 1200);
+  }
+}
+
+canvas.addEventListener("pointerdown", event => {
+  event.preventDefault();
+
+  if (finished || dragging) return;
+
+  const p = getPosition(event);
+
+  if (Math.hypot(p.x - player.x, p.y - player.y) <= 32) {
+    dragging = true;
+    activePointerId = event.pointerId;
+
+    lastPointer.x = p.x;
+    lastPointer.y = p.y;
+
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch (error) {}
+
+    if (!started) {
+      started = true;
+      startTime = performance.now();
+      messageEl.textContent = "Find your way through!";
+    }
+  }
+});
+
+canvas.addEventListener("pointermove", event => {
+  if (
+    !dragging ||
+    finished ||
+    event.pointerId !== activePointerId
+  ) return;
+
+  event.preventDefault();
+
+  let events = [event];
+
+  if (typeof event.getCoalescedEvents === "function") {
+    const samples = event.getCoalescedEvents();
+
+    if (samples.length > 0) {
+      events = samples;
+    }
+  }
+
+  for (const sample of events) {
+    const p = getPosition(sample);
+
+    const dx = p.x - lastPointer.x;
+    const dy = p.y - lastPointer.y;
+
+    lastPointer.x = p.x;
+    lastPointer.y = p.y;
+
+    movePlayer(dx, dy);
+    checkExit();
+
+    if (finished) break;
+  }
+});
+
+function stopDragging(event) {
+  if (
+    event &&
+    activePointerId !== null &&
+    event.pointerId !== activePointerId
+  ) return;
+
+  dragging = false;
+  activePointerId = null;
+}
+
+canvas.addEventListener("pointerup", stopDragging);
+canvas.addEventListener("pointercancel", stopDragging);
+canvas.addEventListener("lostpointercapture", stopDragging);
+
+// BIGGER CHARACTER
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  // Legs
+  ctx.fillStyle = "#263b65";
+  ctx.beginPath();
+  ctx.roundRect(-9, 12, 7, 12, 3);
+  ctx.roundRect(2, 12, 7, 12, 3);
+  ctx.fill();
+
+  // Shoes
+  ctx.fillStyle = "#e8edf7";
+  ctx.beginPath();
+  ctx.roundRect(-12, 21, 11, 5, 2);
+  ctx.roundRect(1, 21, 11, 5, 2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = "#367de5";
+  ctx.beginPath();
+  ctx.roundRect(-12, -3, 24, 21, 6);
+  ctx.fill();
+
+  // Arms
+  ctx.fillStyle = "#f3c9a5";
+  ctx.beginPath();
+  ctx.roundRect(-17, 0, 7, 16, 4);
+  ctx.roundRect(10, 0, 7, 16, 4);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = "#f3c9a5";
+  ctx.beginPath();
+  ctx.arc(0, -12, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#39271e";
+  ctx.beginPath();
+  ctx.arc(0, -17, 13, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-12, -17, 24, 5);
+
+  // Eyes
+  ctx.fillStyle = "#171923";
+  ctx.beginPath();
+  ctx.arc(-5, -12, 1.8, 0, Math.PI * 2);
+  ctx.arc(5, -12, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Smile
+  ctx.strokeStyle = "#754a39";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, -8, 4, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.fillStyle = "#29364a";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.strokeStyle = "#ff354f";
+  ctx.lineWidth = WALL;
+  ctx.lineCap = "butt";
+
+  for (const wall of walls) {
+    ctx.beginPath();
+    ctx.moveTo(wall.x1, wall.y1);
+    ctx.lineTo(wall.x2, wall.y2);
+    ctx.stroke();
+  }
+
+  // Start
+  ctx.fillStyle = "#48aaff";
+  ctx.beginPath();
+  ctx.arc(START.x, START.y, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Exit
+  ctx.fillStyle = "#35e68a";
+  ctx.beginPath();
+  ctx.arc(EXIT.x, EXIT.y, 19, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#092015";
+  ctx.font = "bold 10px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("EXIT", EXIT.x, EXIT.y + 3);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 15px Arial";
+  ctx.fillText(MAP_NAMES[mapIndex], 15, 22);
+
+  drawPlayer();
+}
+
+function loop(now) {
+  if (started && !finished) {
+    timeEl.textContent =
+      ((now - startTime) / 1000).toFixed(2);
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("restart").addEventListener("click", () => {
+  loadMap(mapIndex);
+});
+
+document.getElementById("yesButton").addEventListener("click", () => {
+  victoryScreen.style.display = "none";
+
+  document.getElementById("noMessage").style.display = "none";
+  document.querySelector(".question").style.display = "block";
+  document.querySelector(".victory-buttons").style.display = "flex";
+
+  loadMap(0);
+});
+
+document.getElementById("noButton").addEventListener("click", () => {
+  document.getElementById("noMessage").style.display = "block";
+  document.querySelector(".question").style.display = "none";
+  document.querySelector(".victory-buttons").style.display = "none";
+});
+
+generateAllMaps();
+loadMap(0);
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
+
+<script>
+var n = 0;
+document.getElementById("go").addEventListener("click", function () {
+  n = n + 1;
+  document.getElementById("count").textContent = n;
+});
+
+</script>
+</body>
+</html>
